@@ -35,7 +35,7 @@ all=(
   --set redis.mode=inCluster --set redis.password=x --set clamav.enabled=true --set stepCA.mode=inCluster
   --set richMedia.url=http://rm:8080 --set dlp.tikaUrl=http://tika:9998 --set dlp.presidioUrl=http://pres:3000
   --set workflowWorker.enabled=true
-  --set sandbox.enabled=true --set sandbox.runner.replicas=1 --set sandbox.runner.tls.issuerRef.name=issuer
+  --set image.tag=0.23.0 --set sandbox.enabled=true --set sandbox.runner.replicas=1 --set sandbox.runner.tls.issuerRef.name=issuer
   --set sandbox.runner.egress.kubernetesApiTargets[0].cidr=10.96.0.1/32
   --set sandbox.runner.egress.kubernetesApiTargets[0].port=443
 )

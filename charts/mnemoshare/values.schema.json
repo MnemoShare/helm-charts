@@ -378,6 +378,9 @@
         "enabled": {
           "type": "boolean"
         },
+        "minAppVersion": {
+          "type": "string"
+        },
         "createNamespace": {
           "type": "boolean"
         },
