@@ -133,6 +133,11 @@ disabled
 {{- .Values.clamav.external.required | default false -}}
 {{- end }}
 
+{{/* Trimmed like the app trims ICAP_URL: a whitespace-only value is no scanner. */}}
+{{- define "mnemoshare.icapExternalURL" -}}
+{{- .Values.clamav.external.url | default "" | toString | trim -}}
+{{- end }}
+
 {{- define "mnemoshare.stepCAMode" -}}
 {{- include "mnemoshare.validateMode" (dict "mode" .Values.stepCA.mode "field" "stepCA.mode") -}}
 {{- if .Values.stepCA.mode -}}

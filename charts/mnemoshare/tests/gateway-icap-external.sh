@@ -69,6 +69,11 @@ check "external, required=true, no url: gateway env as before" "$nourl" \
   --set clamav.mode=external --set clamav.external.required=true
 check "legacy toggle, required=true, no url: gateway env as before" "$nourl" \
   --set clamav.external.enabled=true --set clamav.external.required=true --set clamav.external.service=custom
+check "whitespace-only external url is no url" "$nourl" \
+  --set clamav.mode=external --set-string clamav.external.url=' ' --set clamav.external.required=true
+check "gateway's own truthy required is kept" \
+  "{\"email\":{\"ICAP_URL\":\"$ext\",\"ICAP_REQUIRED\":\"1\"},\"inbound\":{\"ICAP_URL\":\"$ext\",\"ICAP_REQUIRED\":\"yes\"}}" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set emailGateway.icap.required=1 --set-string inboundGateway.icap.required=yes
 check "legacy external.enabled toggle" "{\"email\":$fb,\"inbound\":$fb}" \
   --set clamav.external.enabled=true --set clamav.external.url=$ext
 check "explicit gateway urls win" \
@@ -78,6 +83,9 @@ check "explicit gateway urls win" \
 check "explicit email url wins in inCluster mode" \
   '{"email":{"ICAP_URL":"icap://e:1344/s"},"inbound":{"ICAP_URL":"icap://e:1344/s"}}' \
   --set clamav.mode=inCluster --set emailGateway.icap.url=icap://e:1344/s
+check "email gateway's own service is kept outside the fallback" \
+  '{"email":{"ICAP_SERVICE":"x"},"inbound":{"ICAP_SERVICE":null}}' \
+  --set clamav.mode=inCluster --set emailGateway.icap.service=x
 check "inCluster keeps the chart scanner" \
   '{"email":{"ICAP_URL":"icap://t-mnemoshare-clamav:1344/avscan"},"inbound":{"ICAP_URL":"icap://t-mnemoshare-clamav:1344/avscan"}}' \
   --set clamav.mode=inCluster

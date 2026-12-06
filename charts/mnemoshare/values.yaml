@@ -647,8 +647,8 @@ clamav:
     # typically want this). Default false = fail-open (continue without
     # AV scan if the ICAP endpoint is down). Rendered as ICAP_REQUIRED
     # ("true" or "false") on the api Deployment, ICES, workflow-worker and,
-    # when their own icap.url is empty and external.url is set, the email and
-    # inbound gateways;
+    # when no gateway icap.url applies and external.url is set, the email and
+    # inbound gateways (a gateway's own icap.required wins unless false/0);
     # the app defaults to true when the variable is absent.
     required: false
 
@@ -1610,8 +1610,9 @@ emailGateway:
     # ICAP scan timeout in seconds
     timeout: 30
     # Whether ICAP scanning is required (reject if scanner unavailable).
-    # With the external fallback URL, true here renders "true"; otherwise the
-    # gateway renders the same string as the api (clamav.external.required).
+    # With the external fallback URL, a value other than false/0 is kept;
+    # otherwise the gateway renders the same string as the api
+    # (clamav.external.required).
     required: false
 
   # DLP / scanning tunables

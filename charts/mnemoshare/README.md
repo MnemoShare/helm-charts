@@ -749,11 +749,11 @@ the MCP init container. Worker and ICES now expose a `health` container port (80
 
 With `clamav.mode=external` (or the legacy `clamav.external.enabled=true`) and a non-empty `clamav.external.url`, the email gateway and the inbound gateway now get that scanner as `ICAP_URL`, with `ICAP_SERVICE` set to `clamav.external.service`, unless `emailGateway.icap.url` (or `inboundGateway.icap.url`) is set. An explicit value wins and keeps its own `required`.
 
-- Before: with no gateway `icap.url` and external mode, the email gateway passed attachments unscanned, and the inbound gateway scanned only when a scanner URL was saved in Settings. The inbound gateway still honours the scanner being switched off in Settings.
-- `ICAP_REQUIRED` is the string the API renders from `clamav.external.required`. An install that leaves it unset renders `"false"`: the gateways scan, and mail passes when the scanner is down. Setting `emailGateway.icap.required` or `inboundGateway.icap.required` to `true` makes that gateway render `"true"`.
-- With `ICAP_REQUIRED` on and the scanner unreachable, each gateway refuses all new mail with a temporary 451 error, and senders retry.
+- Before: with no gateway `icap.url` and external mode, the email gateway passed attachments unscanned (or, with its own `icap.required: true`, did not start), and the inbound gateway scanned only when a scanner URL was saved in Settings. The inbound gateway still honours the scanner being switched off in Settings.
+- `ICAP_REQUIRED` is the string the API renders from `clamav.external.required`. An install that leaves it unset renders `"false"`: the gateways scan, and mail passes when the scanner is down. A gateway's own `emailGateway.icap.required` / `inboundGateway.icap.required` is kept when it is anything other than `false`, `0` or empty.
+- As of app 0.23.9, with `ICAP_REQUIRED` on and the scanner unreachable, each gateway refuses all new mail with a temporary 451 error, and senders retry.
 - The ICAP request uses the host and service name only; a path in the URL is ignored.
-- With `clamav.external.url` empty, the gateways render exactly what they did before (no `ICAP_URL`, own `required` and service), whatever `clamav.external.required` is.
+- With `clamav.external.url` empty or only whitespace, the gateways render exactly what they did before (no `ICAP_URL`, own `required` and service), whatever `clamav.external.required` is.
 - In-cluster and disabled ClamAV render the same gateway Deployments as before.
 
 ### Upgrade note (chart 1.36.1)
