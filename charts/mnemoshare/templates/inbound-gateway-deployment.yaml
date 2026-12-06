@@ -112,15 +112,25 @@ spec:
         {{- if and (not $icapURL) .Values.emailGateway.icap.url }}
         {{- $icapURL = .Values.emailGateway.icap.url }}
         {{- end }}
+        {{- $icapRequired := .Values.inboundGateway.icap.required }}
+        {{- $icapService := "" }}
         {{- if and (not $icapURL) (eq (include "mnemoshare.icapMode" .) "inCluster") }}
         {{- $icapURL = printf "icap://%s-clamav:1344/avscan" (include "mnemoshare.fullname" .) }}
+        {{- else if and (not $icapURL) (eq (include "mnemoshare.icapMode" .) "external") (include "mnemoshare.icapExternalURL" .) }}
+        {{- $icapURL = include "mnemoshare.icapExternalURL" . }}
+        {{- $icapService = .Values.clamav.external.service | default "avscan" }}
+        {{- if has (lower (trim (toString $icapRequired))) (list "false" "0" "" "<nil>") }}{{- $icapRequired = include "mnemoshare.icapExternalRequired" . }}{{- end }}
         {{- end }}
         {{- if $icapURL }}
         - name: ICAP_URL
           value: {{ $icapURL | quote }}
         {{- end }}
+        {{- if $icapService }}
+        - name: ICAP_SERVICE
+          value: {{ $icapService | quote }}
+        {{- end }}
         - name: ICAP_REQUIRED
-          value: {{ .Values.inboundGateway.icap.required | quote }}
+          value: {{ $icapRequired | quote }}
         # DLP pipeline timeouts
         - name: DLP_PIPELINE_TIMEOUT
           value: {{ .Values.inboundGateway.dlpPipelineTimeout | quote }}

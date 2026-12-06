@@ -165,19 +165,25 @@ spec:
         {{- end }}
         # ICAP virus scanning
         {{- $icapURL := .Values.emailGateway.icap.url }}
+        {{- $icapService := .Values.emailGateway.icap.service }}
+        {{- $icapRequired := .Values.emailGateway.icap.required }}
         {{- if and (not $icapURL) (eq (include "mnemoshare.icapMode" .) "inCluster") }}
         {{- $icapURL = printf "icap://%s-clamav:1344/avscan" (include "mnemoshare.fullname" .) }}
+        {{- else if and (not $icapURL) (eq (include "mnemoshare.icapMode" .) "external") (include "mnemoshare.icapExternalURL" .) }}
+        {{- $icapURL = include "mnemoshare.icapExternalURL" . }}
+        {{- $icapService = .Values.clamav.external.service | default "avscan" }}
+        {{- if has (lower (trim (toString $icapRequired))) (list "false" "0" "" "<nil>") }}{{- $icapRequired = include "mnemoshare.icapExternalRequired" . }}{{- end }}
         {{- end }}
         {{- if $icapURL }}
         - name: ICAP_URL
           value: {{ $icapURL | quote }}
         {{- end }}
         - name: ICAP_SERVICE
-          value: {{ .Values.emailGateway.icap.service | quote }}
+          value: {{ $icapService | quote }}
         - name: ICAP_TIMEOUT
           value: {{ .Values.emailGateway.icap.timeout | quote }}
         - name: ICAP_REQUIRED
-          value: {{ .Values.emailGateway.icap.required | quote }}
+          value: {{ $icapRequired | quote }}
         # DLP / scanning. PRESIDIO_ENABLED must be paired with PRESIDIO_URL
         # — internal/config/config.go reads PRESIDIO_ENABLED as a separate
         # bool defaulted false, so a URL alone doesn't activate the client.
