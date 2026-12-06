@@ -119,7 +119,7 @@ spec:
         {{- else if and (not $icapURL) (eq (include "mnemoshare.icapMode" .) "external") (include "mnemoshare.icapExternalURL" .) }}
         {{- $icapURL = include "mnemoshare.icapExternalURL" . }}
         {{- $icapService = .Values.clamav.external.service | default "avscan" }}
-        {{- if has (lower (toString $icapRequired)) (list "false" "0" "" "<nil>") }}{{- $icapRequired = include "mnemoshare.icapExternalRequired" . }}{{- end }}
+        {{- if has (lower (trim (toString $icapRequired))) (list "false" "0" "" "<nil>") }}{{- $icapRequired = include "mnemoshare.icapExternalRequired" . }}{{- end }}
         {{- end }}
         {{- if $icapURL }}
         - name: ICAP_URL

@@ -74,6 +74,19 @@ check "whitespace-only external url is no url" "$nourl" \
 check "gateway's own truthy required is kept" \
   "{\"email\":{\"ICAP_URL\":\"$ext\",\"ICAP_REQUIRED\":\"1\"},\"inbound\":{\"ICAP_URL\":\"$ext\",\"ICAP_REQUIRED\":\"yes\"}}" \
   --set clamav.mode=external --set clamav.external.url=$ext --set emailGateway.icap.required=1 --set-string inboundGateway.icap.required=yes
+falsy="{\"email\":{\"ICAP_REQUIRED\":\"true\"},\"inbound\":{\"ICAP_REQUIRED\":\"true\"}}"
+check "gateway's own 0 / False takes the API's required" "$falsy" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set clamav.external.required=true \
+  --set emailGateway.icap.required=0 --set-string inboundGateway.icap.required=' False'
+check "gateway's own empty / null required takes the API's required" "$falsy" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set clamav.external.required=true \
+  --set-string emailGateway.icap.required= --set inboundGateway.icap.required=null
+check "falsy own required, gateways swapped" "$falsy" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set clamav.external.required=true \
+  --set inboundGateway.icap.required=0 --set-string emailGateway.icap.required=' False'
+check "empty / null own required, gateways swapped" "$falsy" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set clamav.external.required=true \
+  --set-string inboundGateway.icap.required= --set emailGateway.icap.required=null
 check "legacy external.enabled toggle" "{\"email\":$fb,\"inbound\":$fb}" \
   --set clamav.external.enabled=true --set clamav.external.url=$ext
 check "explicit gateway urls win" \
