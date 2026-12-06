@@ -36,6 +36,9 @@ for k, v in want.items():
     if v.get("ICAP_REQUIRED") == "@api":
         v["ICAP_REQUIRED"] = api
     for name, val in v.items():
+        if val is None:
+            assert name not in got[k], k + " renders " + name
+            continue
         assert got[k].get(name) == val, f"{k} {name}: got {got[k].get(name)!r}, want {val!r}"
     if not v:
         assert "ICAP_URL" not in got[k], k + " renders ICAP_URL"
@@ -52,6 +55,20 @@ check "external fallback follows API required=true" \
 check "external fallback uses external service name" \
   "{\"email\":{\"ICAP_SERVICE\":\"custom\"},\"inbound\":{\"ICAP_SERVICE\":\"custom\"}}" \
   --set clamav.mode=external --set clamav.external.url=$ext --set clamav.external.service=custom
+check "external fallback emits the API's required string verbatim" \
+  "{\"email\":{\"ICAP_REQUIRED\":\"yes\"},\"inbound\":{\"ICAP_REQUIRED\":\"yes\"}}" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set-string clamav.external.required=yes
+check "gateway's own required=true wins over the API's false" \
+  "{\"email\":{\"ICAP_URL\":\"$ext\",\"ICAP_REQUIRED\":\"true\"},\"inbound\":{\"ICAP_REQUIRED\":\"false\"}}" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set emailGateway.icap.required=true
+check "inbound gateway's own required=true wins over the API's false" \
+  "{\"email\":{\"ICAP_REQUIRED\":\"false\"},\"inbound\":{\"ICAP_URL\":\"$ext\",\"ICAP_REQUIRED\":\"true\"}}" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set inboundGateway.icap.required=true
+nourl='{"email":{"ICAP_URL":null,"ICAP_SERVICE":"avscan","ICAP_REQUIRED":"false"},"inbound":{"ICAP_URL":null,"ICAP_SERVICE":null,"ICAP_REQUIRED":"false"}}'
+check "external, required=true, no url: gateway env as before" "$nourl" \
+  --set clamav.mode=external --set clamav.external.required=true
+check "legacy toggle, required=true, no url: gateway env as before" "$nourl" \
+  --set clamav.external.enabled=true --set clamav.external.required=true --set clamav.external.service=custom
 check "legacy external.enabled toggle" "{\"email\":$fb,\"inbound\":$fb}" \
   --set clamav.external.enabled=true --set clamav.external.url=$ext
 check "explicit gateway urls win" \

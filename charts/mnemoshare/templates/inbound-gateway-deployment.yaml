@@ -116,10 +116,10 @@ spec:
         {{- $icapService := "" }}
         {{- if and (not $icapURL) (eq (include "mnemoshare.icapMode" .) "inCluster") }}
         {{- $icapURL = printf "icap://%s-clamav:1344/avscan" (include "mnemoshare.fullname" .) }}
-        {{- else if and (not $icapURL) (eq (include "mnemoshare.icapMode" .) "external") }}
+        {{- else if and (not $icapURL) (eq (include "mnemoshare.icapMode" .) "external") .Values.clamav.external.url }}
         {{- $icapURL = .Values.clamav.external.url }}
         {{- $icapService = .Values.clamav.external.service | default "avscan" }}
-        {{- $icapRequired = or $icapRequired (eq (include "mnemoshare.icapExternalRequired" .) "true") }}
+        {{- if ne (toString $icapRequired) "true" }}{{- $icapRequired = include "mnemoshare.icapExternalRequired" . }}{{- end }}
         {{- end }}
         {{- if $icapURL }}
         - name: ICAP_URL
