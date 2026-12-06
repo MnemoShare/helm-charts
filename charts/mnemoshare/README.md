@@ -745,6 +745,14 @@ app PR #4081, MNS-1549). Older images fail the probes (worker/ICES restart loops
 the MCP init container. Worker and ICES now expose a `health` container port (8082,
 `/healthz` and `/readyz`). Deploy the new app image first.
 
+### Upgrade note (chart 1.36.6)
+
+With `clamav.mode=external` (or the legacy `clamav.external.enabled=true`) and a `clamav.external.url`, the email gateway and the inbound gateway now scan attachments with that scanner. Before, they rendered no `ICAP_URL` outside in-cluster mode and passed attachments unscanned.
+
+- `ICAP_URL` is `clamav.external.url` and `ICAP_SERVICE` is `clamav.external.service`, unless `emailGateway.icap.url` (or `inboundGateway.icap.url`) is set; an explicit value wins and keeps its own `required`.
+- `ICAP_REQUIRED` is the value the API renders (`clamav.external.required`, default `false`). Setting `emailGateway.icap.required` or `inboundGateway.icap.required` to `true` also makes that gateway fail closed. With `true`, a gateway holds back mail with attachments while the scanner is unreachable.
+- In-cluster and disabled ClamAV render the same gateway Deployments as before.
+
 ### Upgrade note (chart 1.36.1)
 
 With `mtls.caProvider.existingSecret`, the `provisioner-pass` key is now optional (`secretKeyRef.optional: true` on `CA_SMALLSTEP_PROVISIONER_PASS`); `provisioner-key` stays required. Secrets that carry both keys render the same as before.

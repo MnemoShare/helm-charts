@@ -128,6 +128,11 @@ disabled
 {{- end -}}
 {{- end }}
 
+{{/* ICAP_REQUIRED for external ClamAV: shared by the api, worker, ICES and mail gateways. */}}
+{{- define "mnemoshare.icapExternalRequired" -}}
+{{- .Values.clamav.external.required | default false -}}
+{{- end }}
+
 {{- define "mnemoshare.stepCAMode" -}}
 {{- include "mnemoshare.validateMode" (dict "mode" .Values.stepCA.mode "field" "stepCA.mode") -}}
 {{- if .Values.stepCA.mode -}}

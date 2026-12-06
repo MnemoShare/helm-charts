@@ -646,7 +646,8 @@ clamav:
     # unreachable (fail-closed for compliance — HIPAA/HITRUST tenants
     # typically want this). Default false = fail-open (continue without
     # AV scan if the ICAP endpoint is down). Rendered as ICAP_REQUIRED
-    # ("true" or "false") on the api Deployment, ICES and workflow-worker;
+    # ("true" or "false") on the api Deployment, ICES, workflow-worker and,
+    # when their own icap.url is empty, the email and inbound gateways;
     # the app defaults to true when the variable is absent.
     required: false
 
@@ -1599,13 +1600,16 @@ emailGateway:
 
   # ICAP/ClamAV settings for email attachment scanning
   icap:
-    # ICAP URL (auto-set to chart ClamAV if clamav.enabled and empty)
+    # ICAP URL. When empty: the chart ClamAV in inCluster mode, or
+    # clamav.external.url (with clamav.external.service) in external mode.
     url: ""
     # ClamAV service name on the ICAP server
     service: "avscan"
     # ICAP scan timeout in seconds
     timeout: 30
-    # Whether ICAP scanning is required (reject if scanner unavailable)
+    # Whether ICAP scanning is required (reject if scanner unavailable).
+    # With the external fallback URL, clamav.external.required also applies
+    # (either being true makes the gateway fail closed).
     required: false
 
   # DLP / scanning tunables
@@ -1793,7 +1797,8 @@ inboundGateway:
   tls:
     existingSecret: ""
 
-  # ICAP/ClamAV settings (defaults to emailGateway.icap settings if empty)
+  # ICAP/ClamAV settings (url defaults to emailGateway.icap.url, then the chart
+  # ClamAV, or clamav.external.url in external mode, if empty)
   icap:
     url: ""
     required: false

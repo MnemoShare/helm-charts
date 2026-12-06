@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# The mail gateways are the only antivirus point for mail: with an external ClamAV they must
+# take its URL and the API's ICAP_REQUIRED unless their own icap values are set.
+set -euo pipefail
+
+chart=${1:-charts/mnemoshare}
+base=(
+  --set customerId=ci-test
+  --set mongodb.external.uri=mongodb://t:t@l:27017/t
+  --set s3.bucket=b --set s3.accessKey=k --set s3.secretKey=s
+  --set-string jwt.ecPrivateKey=ec --set encryption.key=test-encryption-key-exactly-32by
+  --set license.key=lk --set appUrl=https://t.example.com
+  --set network.trustedProxyCIDRs=10.0.0.0/8
+  --set redis.mode=inCluster --set redis.password=x
+  --set emailGateway.enabled=true --set inboundGateway.enabled=true --set inboundGateway.relayHost=p:25
+)
+fail() { echo "gateway-icap-external: $*" >&2; exit 1; }
+
+# check <label> <expected-json> <helm args...>: expected is {"email":{..},"inbound":{..}}
+# holding the ICAP_* env each gateway must render ({} = none); "api" is the API's ICAP_REQUIRED.
+check() {
+  local label=$1 want=$2; shift 2
+  helm template t "$chart" "${base[@]}" "$@" | python3 -c '
+import sys, yaml, json
+want = json.loads(sys.argv[1])
+docs = [d for d in yaml.safe_load_all(sys.stdin) if d]
+def env(suffix):
+    for d in docs:
+        if d["kind"] == "Deployment" and d["metadata"]["name"].endswith(suffix):
+            c = d["spec"]["template"]["spec"]["containers"][0]
+            return {e["name"]: e.get("value") for e in c["env"] if e["name"].startswith("ICAP_")}
+    raise SystemExit("no deployment " + suffix)
+got = {"email": env("-email-gateway"), "inbound": env("-inbound-gateway")}
+api = env("-mnemoshare").get("ICAP_REQUIRED")
+for k, v in want.items():
+    if v.get("ICAP_REQUIRED") == "@api":
+        v["ICAP_REQUIRED"] = api
+    for name, val in v.items():
+        assert got[k].get(name) == val, f"{k} {name}: got {got[k].get(name)!r}, want {val!r}"
+    if not v:
+        assert "ICAP_URL" not in got[k], k + " renders ICAP_URL"
+' "$want" || fail "$label"
+}
+
+ext='icap://av.example.com:1344'
+fb="{\"ICAP_URL\":\"$ext\",\"ICAP_SERVICE\":\"avscan\",\"ICAP_REQUIRED\":\"@api\"}"
+check "external fallback, required unset" "{\"email\":$fb,\"inbound\":$fb}" \
+  --set clamav.mode=external --set clamav.external.url=$ext
+check "external fallback follows API required=true" \
+  "{\"email\":{\"ICAP_URL\":\"$ext\",\"ICAP_REQUIRED\":\"true\"},\"inbound\":{\"ICAP_URL\":\"$ext\",\"ICAP_REQUIRED\":\"true\"}}" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set clamav.external.required=true
+check "external fallback uses external service name" \
+  "{\"email\":{\"ICAP_SERVICE\":\"custom\"},\"inbound\":{\"ICAP_SERVICE\":\"custom\"}}" \
+  --set clamav.mode=external --set clamav.external.url=$ext --set clamav.external.service=custom
+check "legacy external.enabled toggle" "{\"email\":$fb,\"inbound\":$fb}" \
+  --set clamav.external.enabled=true --set clamav.external.url=$ext
+check "explicit gateway urls win" \
+  '{"email":{"ICAP_URL":"icap://e:1344/s","ICAP_REQUIRED":"false"},"inbound":{"ICAP_URL":"icap://i:1344/s","ICAP_REQUIRED":"false"}}' \
+  --set clamav.mode=external --set clamav.external.url=$ext --set clamav.external.required=true \
+  --set emailGateway.icap.url=icap://e:1344/s --set inboundGateway.icap.url=icap://i:1344/s
+check "explicit email url wins in inCluster mode" \
+  '{"email":{"ICAP_URL":"icap://e:1344/s"},"inbound":{"ICAP_URL":"icap://e:1344/s"}}' \
+  --set clamav.mode=inCluster --set emailGateway.icap.url=icap://e:1344/s
+check "inCluster keeps the chart scanner" \
+  '{"email":{"ICAP_URL":"icap://t-mnemoshare-clamav:1344/avscan"},"inbound":{"ICAP_URL":"icap://t-mnemoshare-clamav:1344/avscan"}}' \
+  --set clamav.mode=inCluster
+check "disabled renders no ICAP_URL" '{"email":{},"inbound":{}}'
+
+# gateways off: no gateway workload and no ICAP_URL anywhere
+out=$(helm template t "$chart" "${base[@]}" --set clamav.mode=external --set clamav.external.url=$ext \
+  --set emailGateway.enabled=false --set inboundGateway.enabled=false)
+! grep -q 'name: ICAP_URL' <<<"$out" || fail "gateways disabled still render ICAP_URL"
+echo "gateway-icap-external: ok"

@@ -267,7 +267,7 @@ spec:
         # Always emitted: the app reads ICAP_REQUIRED (never DEFAULT_ICAP_REQUIRED) and
         # defaults it to true since 0.22.0, so fail-open must be an explicit "false".
         - name: ICAP_REQUIRED
-          value: {{ .Values.clamav.external.required | default false | quote }}
+          value: {{ include "mnemoshare.icapExternalRequired" . | quote }}
         {{- end }}
         # Cross-service integrations (rich-media thumbnails, Tika text
         # extraction, Presidio NER, AI DLP, KMS envelope flag) — MUST match
