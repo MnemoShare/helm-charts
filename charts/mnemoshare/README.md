@@ -745,6 +745,13 @@ app PR #4081, MNS-1549). Older images fail the probes (worker/ICES restart loops
 the MCP init container. Worker and ICES now expose a `health` container port (8082,
 `/healthz` and `/readyz`). Deploy the new app image first.
 
+### Upgrade note (chart 1.37.0)
+
+New `priorityClassName` value (default empty). When set, every pod the chart renders (all Deployments, the workflow worker StatefulSet) carries `priorityClassName: <value>`. A component's own `priorityClassName` (`clamav`, `stepCA`, `redis`, `workflowWorker`, `ices`, `emailGateway`, `inboundGateway`, `mcp`, `sftpGateway`, `sandbox.runner`) overrides it, and the value `-` on a component renders no `priorityClassName` there even when the global one is set. The global value must not be `-`; the render fails if it is. The PriorityClass must already exist in the cluster; the chart does not create one, and empty values render the same pods as before.
+
+- The MinIO subchart takes `minio.priorityClassName`; its bucket-setup Job takes none, so the global value does not reach it.
+- SaaS tenants render from the operator's vendored copy of the chart, so they are unaffected until it is re-vendored.
+
 ### Upgrade note (chart 1.36.6)
 
 With `clamav.mode=external` (or the legacy `clamav.external.enabled=true`) and a non-empty `clamav.external.url`, the email gateway and the inbound gateway now get that scanner as `ICAP_URL`, with `ICAP_SERVICE` set to `clamav.external.service`, unless `emailGateway.icap.url` (or `inboundGateway.icap.url`) is set. An explicit value wins and keeps its own `required`.

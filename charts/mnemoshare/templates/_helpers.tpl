@@ -928,3 +928,21 @@ its IP. An entry with the same name in extraEnv wins; it is not rendered twice.
   value: {{ $cidrs | quote }}
 {{- end }}
 {{- end }}
+
+{{/*
+PriorityClass for a pod template: the component's own priorityClassName, else the global one.
+A component value of "-" renders none even when the global one is set.
+Call with (list $ <component values or dict>).
+*/}}
+{{- define "mnemoshare.priorityClassName" -}}
+{{- $root := index . 0 -}}
+{{- $component := index . 1 -}}
+{{- $own := $component.priorityClassName | default "" | trim -}}
+{{- $global := $root.Values.priorityClassName | default "" | trim -}}
+{{- if eq $global "-" -}}
+{{- fail "priorityClassName: '-' is only valid on a component; leave the global empty for no class" -}}
+{{- end -}}
+{{- if ne $own "-" -}}
+{{- default $global $own -}}
+{{- end -}}
+{{- end }}
