@@ -138,9 +138,10 @@ nodeSelector: {}
 
 tolerations: []
 
-# PriorityClassName applied to every pod the chart renders (all workloads and jobs).
+# PriorityClassName applied to every pod the chart renders (all workloads).
 # Empty leaves it unset. The PriorityClass must already exist; the chart does not create one.
-# Each component's own priorityClassName overrides this.
+# Each component's own priorityClassName overrides this; "-" on a component renders none there.
+# The MinIO subchart takes minio.priorityClassName (its bucket-setup Job takes none).
 priorityClassName: ""
 
 affinity: {}

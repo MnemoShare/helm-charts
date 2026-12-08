@@ -747,7 +747,10 @@ the MCP init container. Worker and ICES now expose a `health` container port (80
 
 ### Upgrade note (chart 1.37.0)
 
-New `priorityClassName` value (default empty). When set, every pod the chart renders (all Deployments, the workflow worker StatefulSet) carries `priorityClassName: <value>`. A component's own `priorityClassName` (`clamav`, `stepCA`, `redis`, `workflowWorker`, `ices`, `emailGateway`, `inboundGateway`, `mcp`, `sftpGateway`, `sandbox.runner`) overrides it. The PriorityClass must already exist in the cluster; the chart does not create one, and empty values render the same pods as before.
+New `priorityClassName` value (default empty). When set, every pod the chart renders (all Deployments, the workflow worker StatefulSet) carries `priorityClassName: <value>`. A component's own `priorityClassName` (`clamav`, `stepCA`, `redis`, `workflowWorker`, `ices`, `emailGateway`, `inboundGateway`, `mcp`, `sftpGateway`, `sandbox.runner`) overrides it, and the value `-` on a component renders no `priorityClassName` there even when the global one is set. The PriorityClass must already exist in the cluster; the chart does not create one, and empty values render the same pods as before.
+
+- The MinIO subchart takes `minio.priorityClassName`; its bucket-setup Job takes none, so the global value does not reach it.
+- SaaS tenants render from the operator's vendored copy of the chart, so they are unaffected until it is re-vendored.
 
 ### Upgrade note (chart 1.36.6)
 
