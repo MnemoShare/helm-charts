@@ -1153,3 +1153,15 @@ extraEnv wins; it is not rendered twice.
   value: {{ $cidrs | quote }}
 {{- end }}
 {{- end }}
+
+{{/*
+PriorityClass for a pod template: the component's own priorityClassName, else the global one.
+Call with (list $ <component values or dict>); renders nothing when both are empty.
+*/}}
+{{- define "mnemoshare.priorityClassName" -}}
+{{- $root := index . 0 -}}
+{{- $component := index . 1 -}}
+{{- $own := $component.priorityClassName | default "" | trim -}}
+{{- $global := $root.Values.priorityClassName | default "" | trim -}}
+{{- default $global $own -}}
+{{- end }}

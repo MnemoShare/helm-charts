@@ -206,6 +206,11 @@ nodeSelector: {}
 
 tolerations: []
 
+# PriorityClassName applied to every pod the chart renders (all workloads and jobs).
+# Empty leaves it unset. The PriorityClass must already exist; the chart does not create one.
+# Each component's own priorityClassName overrides this.
+priorityClassName: ""
+
 affinity: {}
 
 # DNS configuration for pods
@@ -699,6 +704,9 @@ clamav:
   # Tolerations for ClamAV pods
   tolerations: []
 
+  # Overrides the global priorityClassName for this component's pods.
+  priorityClassName: ""
+
 # Smallstep CA - Certificate Authority for Hardware mTLS (Enterprise+ tier)
 # Enables hardware-bound mTLS authentication with YubiKey, TPM 2.0, Secure Enclave
 # https://smallstep.com/docs/step-ca
@@ -883,6 +891,9 @@ stepCA:
 
   # Tolerations for Step CA pods
   tolerations: []
+
+  # Overrides the global priorityClassName for this component's pods.
+  priorityClassName: ""
 
 # ============================================================================
 # mTLS Configuration (Hardware Key Authentication)
@@ -1249,6 +1260,9 @@ redis:
   # Tolerations for Redis pods
   tolerations: []
 
+  # Overrides the global priorityClassName for this component's pods.
+  priorityClassName: ""
+
 # ============================================================================
 # Workflow Worker - Inbound File Processing
 # ============================================================================
@@ -1363,6 +1377,9 @@ workflowWorker:
 
   # Tolerations for worker pods
   tolerations: []
+
+  # Overrides the global priorityClassName for this component's pods.
+  priorityClassName: ""
 
   # ============================================================================
   # KEDA Autoscaling (requires KEDA to be installed in the cluster)
@@ -1532,6 +1549,9 @@ ices:
 
   # Tolerations for ICES pods.
   tolerations: []
+
+  # Overrides the global priorityClassName for this component's pods.
+  priorityClassName: ""
 
   # ==========================================================================
   # KEDA Autoscaling (outbox backlog, Pub/Sub subscription backlog)
@@ -1829,6 +1849,9 @@ emailGateway:
   nodeSelector: {}
   tolerations: []
 
+  # Overrides the global priorityClassName for this component's pods.
+  priorityClassName: ""
+
 # ============================================================================
 # Inbound Email Gateway (Receive + DLP + Anti-Spam)
 # ============================================================================
@@ -1913,6 +1936,9 @@ inboundGateway:
   # Pod scheduling
   nodeSelector: {}
   tolerations: []
+
+  # Overrides the global priorityClassName for this component's pods.
+  priorityClassName: ""
 
 # ============================================================================
 # Network Policies - Defense in Depth
@@ -2241,6 +2267,9 @@ mcp:
   # Tolerations for MCP pods
   tolerations: []
 
+  # Overrides the global priorityClassName for this component's pods.
+  priorityClassName: ""
+
 # ============================================================================
 # SFTP Gateway (MNS-256)
 # ============================================================================
@@ -2271,6 +2300,9 @@ sftpGateway:
   # rollouts to avoid two Pods on the same Service briefly serving
   # different host keys (some SFTP clients pin them).
   replicas: 1
+
+  # Overrides the global priorityClassName for this component's pods.
+  priorityClassName: ""
 
   # Compatibility image values. The workload always uses the unified global
   # image; divergent legacy values fail rather than being ignored.
@@ -2548,6 +2580,9 @@ sandbox:
     # 2 mirrors Business+ and gives the runner a PodDisruptionBudget; use 1 on
     # single-node or compose-style clusters.
     replicas: 2
+
+    # Overrides the global priorityClassName for the runner's pods.
+    priorityClassName: ""
     port: 8083
     healthPort: 8084
     # Same image as the application by default.

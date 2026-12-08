@@ -340,6 +340,9 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "priorityClassName": {
+              "type": "string"
+            },
             "replicas": {
               "type": "integer",
               "minimum": 1

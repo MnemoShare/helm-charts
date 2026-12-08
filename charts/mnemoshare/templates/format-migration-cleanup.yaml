@@ -89,6 +89,9 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: format-migration-cleanup
     spec:
+      {{- with include "mnemoshare.priorityClassName" (list $ dict) }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
       restartPolicy: Never
       serviceAccountName: {{ $cleanupName }}
       {{- with .Values.imagePullSecrets }}

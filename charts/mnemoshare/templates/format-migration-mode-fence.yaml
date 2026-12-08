@@ -120,6 +120,9 @@ spec:
         {{- include "mnemoshare.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: format-migration-mode-fence
     spec:
+      {{- with include "mnemoshare.priorityClassName" (list $ dict) }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
       restartPolicy: Never
       serviceAccountName: {{ $name }}
       {{- with .Values.imagePullSecrets }}

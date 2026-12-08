@@ -867,6 +867,10 @@ helm upgrade mnemoshare mnemoshare/mnemoshare \
   --values my-values.yaml
 ```
 
+### Upgrade note (chart 2.12.0)
+
+New `priorityClassName` value (default empty). When set, every pod the chart renders (all Deployments, the workflow worker StatefulSet, and the migration Jobs) carries `priorityClassName: <value>`. A component's own `priorityClassName` (`clamav`, `stepCA`, `redis`, `workflowWorker`, `ices`, `emailGateway`, `inboundGateway`, `mcp`, `sftpGateway`, `sandbox.runner`) overrides it. The PriorityClass must already exist in the cluster; the chart does not create one, and empty values render the same pods as before.
+
 ### Upgrade note: shell-free probes and init containers (chart 2.4.2)
 
 Worker/ICES probes and the MCP init container no longer use `/bin/sh`, `pgrep` or `wget`.
