@@ -2574,6 +2574,14 @@ keyguard:
 # NetworkPolicy.
 sandbox:
   enabled: false
+  # First application release that ships /usr/local/bin/sandbox-runner. The
+  # render fails when sandbox.enabled and the selected image is a semver below
+  # this: the effective tag (runner tag, image.tag, else appVersion) unless
+  # formatMigrations.mode=automatic, where the default image.digest counts as
+  # the release it was pinned from and a digest you set is trusted. Skipped when
+  # the tag is not semver (demo-<sha>, dev-<sha>). Empty disables the check;
+  # otherwise x.y.z or x.y.z-pre.
+  minAppVersion: "0.23.0"
   # false (recommended): pre-create <release namespace>-sandbox with
   #   kubectl create namespace <ns>-sandbox
   #   kubectl label namespace <ns>-sandbox pod-security.kubernetes.io/enforce=restricted
@@ -2624,12 +2632,14 @@ sandbox:
       enabled: true
       port: 8085
     egress:
-      # Kubernetes API server endpoints the runner may reach. Empty falls back
-      # to ports 443/6443 to ANY destination (listed in NOTES; a render failure
-      # under networkPolicy.strict=true).
+      # Kubernetes API server endpoints the runner may reach. Required while
+      # networkPolicy.enabled: the render fails when empty, there is no
+      # any-destination fallback. Most CNIs match ipBlock after DNAT, so list
+      # the endpoints (kubectl get endpointslice -n default -l
+      # kubernetes.io/service-name=kubernetes), not the Service ClusterIP.
       kubernetesApiTargets: []
-      # - cidr: 10.96.0.1/32
-      #   port: 443
+      # - cidr: <API server endpoint IP>/32
+      #   port: <endpoint port>
     resources:
       requests: {cpu: 50m, memory: 64Mi}
       limits: {cpu: 250m, memory: 128Mi}

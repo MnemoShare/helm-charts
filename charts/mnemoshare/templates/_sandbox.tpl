@@ -103,9 +103,29 @@ has no default image and run_command cannot start (fail closed).
 {{- end -}}
 {{- end }}
 
+{{/*
+image.digest from values.yaml and the application release it is (pinned with appVersion 0.18.11), as digest=version.
+Change both with the digest; tests/sandbox-runner.sh fails when the digest drifts. appVersion is not that release's
+version: publishing bumps appVersion alone. .Files cannot read values.yaml.
+*/}}
+{{- define "mnemoshare.sandbox.defaultImagePin" -}}sha256:f017d0f3329ca3aa9e10bea212c2e6cac80553c225f8f261dfa3f9a3b9425695=0.18.11{{- end }}
+
 {{- define "mnemoshare.sandbox.validate" -}}
 {{- if .Values.sandbox.enabled -}}
 {{- if not (include "mnemoshare.sandbox.namespace" .) -}}{{- fail "sandbox namespace is empty" -}}{{- end -}}
+{{- if and .Values.networkPolicy .Values.networkPolicy.enabled (not .Values.sandbox.runner.egress.kubernetesApiTargets) -}}
+{{- fail "sandbox.runner.egress.kubernetesApiTargets is required while networkPolicy.enabled: list the Kubernetes API server cidr and port; there is no any-destination fallback" -}}
+{{- end -}}
+{{- $tag := "" -}}
+{{- if ne .Values.formatMigrations.mode "automatic" -}}
+{{- $tag = .Values.sandbox.runner.image.tag | default .Values.image.tag | default .Chart.AppVersion -}}
+{{- else if eq .Values.image.digest (index (splitList "=" (include "mnemoshare.sandbox.defaultImagePin" .)) 0) -}}
+{{- $tag = index (splitList "=" (include "mnemoshare.sandbox.defaultImagePin" .)) 1 -}}
+{{- end -}}
+{{- $tag = trimPrefix "v" $tag -}}
+{{- if and .Values.sandbox.minAppVersion (regexMatch "^[0-9]+\\.[0-9]+\\.[0-9]+" $tag) (not (semverCompare (printf ">=%s-0" .Values.sandbox.minAppVersion) $tag)) -}}
+{{- fail (printf "sandbox.enabled needs an application image that ships /usr/local/bin/sandbox-runner: the selected image (%s) is below sandbox.minAppVersion %s; set image.digest to a release image that ships it (or image.tag with formatMigrations.mode=operator)" $tag .Values.sandbox.minAppVersion) -}}
+{{- end -}}
 {{- if and .Values.sandbox.runner.staging.enabled (or (eq (int .Values.sandbox.runner.staging.port) (int .Values.sandbox.runner.port)) (eq (int .Values.sandbox.runner.staging.port) (int .Values.sandbox.runner.healthPort))) -}}
 {{- fail "sandbox.runner.staging.port must differ from sandbox.runner.port and sandbox.runner.healthPort" -}}
 {{- end -}}
