@@ -459,6 +459,12 @@ jobs:
           pip install pyyaml
           bash charts/mnemoshare/tests/gateway-icap-external.sh
 
+      - name: Validate priorityClassName reaches every pod template
+        if: github.event_name == 'pull_request'
+        run: |
+          pip install pyyaml
+          bash charts/mnemoshare/tests/priority-class.sh
+
       - name: Validate cloud webhook env on the engine-hosting pod
         if: github.event_name == 'pull_request'
         run: |
