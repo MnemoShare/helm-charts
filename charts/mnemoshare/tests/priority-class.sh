@@ -38,7 +38,8 @@ profile=all
 minpods=10
 check() {
   local label=$1 want=$2 over=$3; shift 3
-  local -n baseargs=$profile
+  local baseargs
+  eval "baseargs=(\"\${$profile[@]}\")"
   helm template t "$chart" "${baseargs[@]}" "$@" | python3 -c '
 import sys, yaml
 want, over = sys.argv[1], dict(p.split("=") for p in sys.argv[2].split(",") if p)
@@ -72,14 +73,41 @@ check "dash on a component renders none despite the global" nonprod-low "-ices=,
   --set priorityClassName=nonprod-low --set ices.priorityClassName=- --set mcp.priorityClassName=-
 
 # Every template that declares containers must set the class, or a pod silently escapes it.
+# Comments are stripped first so a commented-out call cannot satisfy the guard.
 # _keyguard.tpl only defines a fragment that other pod templates include; those are covered above.
 exempt=(_keyguard.tpl)
+guard=$(cat <<'PY'
+import re, sys
+s = open(sys.argv[1]).read()
+s = re.sub(r"\{\{-?\s*/\*.*?\*/\s*-?\}\}", "", s, flags=re.S)
+s = "\n".join(l for l in s.split("\n") if not l.lstrip().startswith("#"))
+if re.search(r"^\s*containers:", s, re.M) and 'include "mnemoshare.priorityClassName"' not in s:
+    sys.exit(1)
+PY
+)
 for f in "$chart"/templates/*; do
   name=$(basename "$f")
-  grep -Eq '^[[:space:]]*containers:' "$f" || continue
   [[ " ${exempt[*]} " == *" $name "* ]] && continue
-  grep -q 'include "mnemoshare.priorityClassName"' "$f" || fail "$name declares containers but never sets priorityClassName"
+  python3 -c "$guard" "$f" || fail "$name declares containers but never sets priorityClassName"
 done
+
+helm template t "$chart" "${all[@]}" --set priorityClassName=- >/dev/null 2>"${TMPDIR:-/tmp}/pc-global-dash.$$" && fail "global '-' rendered"
+grep -Fq "priorityClassName: '-' is only valid on a component; leave the global empty for no class" "${TMPDIR:-/tmp}/pc-global-dash.$$" \
+  || { cat "${TMPDIR:-/tmp}/pc-global-dash.$$" >&2; rm -f "${TMPDIR:-/tmp}/pc-global-dash.$$"; fail "global '-' error message"; }
+rm -f "${TMPDIR:-/tmp}/pc-global-dash.$$"
+
+# Each component's own value reaches its own pods (the global one goes to the API pod only).
+own=(
+  --set priorityClassName=global-class
+  --set clamav.priorityClassName=clamav-class --set stepCA.priorityClassName=stepca-class
+  --set redis.priorityClassName=redis-class --set emailGateway.priorityClassName=email-class
+  --set inboundGateway.priorityClassName=inbound-class --set ices.priorityClassName=ices-class
+  --set mcp.priorityClassName=mcp-class --set sftpGateway.priorityClassName=sftp-class
+  --set sandbox.runner.priorityClassName=runner-class --set workflowWorker.priorityClassName=worker-class
+)
+ownwant="-clamav=clamav-class,-step-ca=stepca-class,-redis=redis-class,-email-gateway=email-class,-inbound-gateway=inbound-class,-ices=ices-class,-mcp=mcp-class,-sftp-gateway=sftp-class,-sandbox-runner=runner-class,-worker=worker-class"
+check "every component's own value (worker Deployment)" global-class "$ownwant" "${own[@]}"
+check "every component's own value (worker StatefulSet)" global-class "$ownwant" "${own[@]}" --set workflowWorker.persistence.enabled=true
 
 profile=quick
 minpods=4

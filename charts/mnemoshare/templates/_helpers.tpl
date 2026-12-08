@@ -938,7 +938,11 @@ Call with (list $ <component values or dict>).
 {{- $root := index . 0 -}}
 {{- $component := index . 1 -}}
 {{- $own := $component.priorityClassName | default "" | trim -}}
+{{- $global := $root.Values.priorityClassName | default "" | trim -}}
+{{- if eq $global "-" -}}
+{{- fail "priorityClassName: '-' is only valid on a component; leave the global empty for no class" -}}
+{{- end -}}
 {{- if ne $own "-" -}}
-{{- default ($root.Values.priorityClassName | default "" | trim) $own -}}
+{{- default $global $own -}}
 {{- end -}}
 {{- end }}
