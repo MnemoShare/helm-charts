@@ -83,16 +83,60 @@
       }
     },
     "workflowWorker": {
-      "$ref": "#/$defs/writer"
+      "allOf": [
+        {
+          "$ref": "#/$defs/writer"
+        },
+        {
+          "properties": {
+            "priorityClassName": {
+              "type": "string"
+            }
+          }
+        }
+      ]
     },
     "ices": {
-      "$ref": "#/$defs/writer"
+      "allOf": [
+        {
+          "$ref": "#/$defs/writer"
+        },
+        {
+          "properties": {
+            "priorityClassName": {
+              "type": "string"
+            }
+          }
+        }
+      ]
     },
     "sftpGateway": {
-      "$ref": "#/$defs/applicationProcess"
+      "allOf": [
+        {
+          "$ref": "#/$defs/applicationProcess"
+        },
+        {
+          "properties": {
+            "priorityClassName": {
+              "type": "string"
+            }
+          }
+        }
+      ]
     },
     "mcp": {
-      "$ref": "#/$defs/applicationProcess"
+      "allOf": [
+        {
+          "$ref": "#/$defs/applicationProcess"
+        },
+        {
+          "properties": {
+            "priorityClassName": {
+              "type": "string"
+            }
+          }
+        }
+      ]
     },
     "emailGateway": {
       "type": "object",
@@ -190,6 +234,9 @@
               }
             }
           }
+        },
+        "priorityClassName": {
+          "type": "string"
         }
       }
     },
@@ -311,6 +358,9 @@
             "databasePort",
             "kubernetesApiTargets"
           ]
+        },
+        "priorityClassName": {
+          "type": "string"
         }
       },
       "required": [
@@ -340,6 +390,9 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "priorityClassName": {
+              "type": "string"
+            },
             "replicas": {
               "type": "integer",
               "minimum": 1
@@ -607,6 +660,49 @@
               }
             }
           }
+        }
+      }
+    },
+    "priorityClassName": {
+      "type": "string"
+    },
+    "clamav": {
+      "type": "object",
+      "properties": {
+        "priorityClassName": {
+          "type": "string"
+        }
+      }
+    },
+    "stepCA": {
+      "type": "object",
+      "properties": {
+        "priorityClassName": {
+          "type": "string"
+        }
+      }
+    },
+    "redis": {
+      "type": "object",
+      "properties": {
+        "priorityClassName": {
+          "type": "string"
+        }
+      }
+    },
+    "inboundGateway": {
+      "type": "object",
+      "properties": {
+        "priorityClassName": {
+          "type": "string"
+        }
+      }
+    },
+    "migrationOperation": {
+      "type": "object",
+      "properties": {
+        "priorityClassName": {
+          "type": "string"
         }
       }
     }

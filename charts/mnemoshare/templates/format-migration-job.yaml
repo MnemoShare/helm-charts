@@ -73,6 +73,9 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: format-migration
     spec:
+      {{- with include "mnemoshare.priorityClassName" (list $ .Values.formatMigrations) }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
       restartPolicy: Never
       serviceAccountName: {{ $fullname }}-format-migration
       {{- with .Values.imagePullSecrets }}

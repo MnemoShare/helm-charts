@@ -208,6 +208,9 @@ jobs:
       - name: Validate sandbox runner render, RBAC confinement and strict fallback
         run: bash charts/mnemoshare/tests/sandbox-runner.sh
 
+      - name: Validate priorityClassName reaches every pod template
+        run: bash charts/mnemoshare/tests/priority-class.sh
+
       - name: Validate email gateway low-port sysctl
         run: bash charts/mnemoshare/tests/email-gateway-lowport.sh
 
