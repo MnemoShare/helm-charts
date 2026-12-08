@@ -148,13 +148,27 @@ if render "${on[@]}" --set formatMigrations.mode=disabled --set image.tag=0.22.9
 render "${on[@]}" --set image.tag=0.22.9 >/dev/null || fail "an operator-chosen digest was refused"
 defdigest=$(sed -n 's/^  digest: \(sha256:[a-f0-9]*\)$/\1/p' "$chart/values.yaml" | head -1)
 [[ -n $defdigest ]] || fail "default image.digest not found in values.yaml"
-grep -qF "$defdigest" "$chart/templates/_sandbox.tpl" || fail "_sandbox.tpl default digest is out of step with values.yaml"
-appver=$(sed -n 's/^appVersion: "\(.*\)"$/\1/p' "$chart/Chart.yaml")
+pin=$(grep -oE "${defdigest}=[0-9]+\.[0-9]+\.[0-9]+" "$chart/templates/_sandbox.tpl") || fail "_sandbox.tpl has no digest=version pin for the values.yaml default digest"
+appver=${pin#*=}
 err=$(render "${on[@]}" --set image.digest="$defdigest" 2>&1) && fail "default digest rendered with appVersion $appver below sandbox.minAppVersion"
 grep -qF "below sandbox.minAppVersion 0.23.0" <<<"$err" || fail "default-digest failure is not explained: $err"
 grep -qF "formatMigrations.mode=automatic" <<<"$err" && fail "message still advises automatic mode"
 render "${on[@]}" --set image.digest="$defdigest" --set sandbox.minAppVersion= >/dev/null || fail "empty minAppVersion must disable the default-digest check"
-render "${on[@]}" --set image.digest="$defdigest" --set sandbox.minAppVersion="$appver" >/dev/null || fail "default digest refused at its own appVersion"
+render "${on[@]}" --set image.digest="$defdigest" --set sandbox.minAppVersion="$appver" >/dev/null || fail "default digest refused at its own version"
+# Publishing bumps appVersion alone: the default digest keeps its recorded version.
+bumped=$(mktemp -d); cp -R "$chart" "$bumped/chart"
+sed -i.bak 's/^appVersion: .*/appVersion: "1.0.0"/' "$bumped/chart/Chart.yaml"
+err=$(helm template t "$bumped/chart" "${base[@]}" "${on[@]}" --set image.digest="$defdigest" 2>&1) && fail "default digest admitted once appVersion reads 1.0.0"
+grep -qF "below sandbox.minAppVersion 0.23.0" <<<"$err" || fail "bumped-appVersion failure is not explained: $err"
+helm template t "$bumped/chart" "${base[@]}" "${on[@]}" >/dev/null || fail "an operator-chosen digest refused at appVersion 1.0.0"
+rm -rf "$bumped"
+# minAppVersion must be semver.
+for bad in 0.23 v0.23.0 latest; do
+  if render "${on[@]}" --set sandbox.minAppVersion=$bad >/dev/null 2>&1; then fail "minAppVersion=$bad rendered"; fi
+done
+err=$(render "${on[@]}" --set sandbox.minAppVersion=0.23 2>&1) || true
+grep -qF "minAppVersion" <<<"$err" || fail "minAppVersion refusal does not name the value: $err"
+render "${on[@]}" --set sandbox.minAppVersion=1.0.0-rc.1 >/dev/null || fail "prerelease minAppVersion refused"
 
 # NOTES warn on broad sandbox egress.
 notes=$(mktemp -d); trap 'rm -rf "$notes"' EXIT
@@ -164,11 +178,11 @@ echo 'notes: {{ include "notes-probe" . | toJson }}' >"$notes/chart/templates/no
 probe() { helm template t "$notes/chart" "${base[@]}" "${on[@]}" --show-only templates/notes-probe.yaml "$@"; }
 out=$(probe)
 ! grep -qF "egressAllowedCIDRs contains" <<<"$out" || fail "NOTES warn without broad egress CIDRs"
-out=$(probe --set "sandbox.policy.egressAllowedCIDRs={203.0.113.0/24,0.0.0.0/0,10.1.0.0/16,fd00::/8,172.20.0.0/16,100.64.0.0/10,0.0.0.0/1,172.0.0.0/8,198.51.100.0/9,198.51.100.0/24}")
-grep -qF "egressAllowedCIDRs contains 0.0.0.0/0, 10.1.0.0/16, fd00::/8, 172.20.0.0/16, 100.64.0.0/10, 0.0.0.0/1, 172.0.0.0/8, which" <<<"$out" || fail "NOTES missing the broad egress warning: $out"
+out=$(probe --set "sandbox.policy.egressAllowedCIDRs={203.0.113.0/24,0.0.0.0/0,10.1.0.0/16,fd00::/8,172.20.0.0/16,100.64.0.0/10,0.0.0.0/1,172.0.0.0/8,198.51.100.0/9,198.51.100.0/24,2001:db8::/32,2001:db8::/48,fe80::/64,2000::/3}")
+grep -qF "egressAllowedCIDRs contains 0.0.0.0/0, 10.1.0.0/16, fd00::/8, 172.20.0.0/16, 100.64.0.0/10, 0.0.0.0/1, 172.0.0.0/8, 2001:db8::/32, fe80::/64, 2000::/3, which" <<<"$out" || fail "NOTES missing the broad egress warning: $out"
 ! grep -qF "kubernetesApiTargets contains" <<<"$out" || fail "NOTES warn about a /32 API target"
-out=$(probe --set "sandbox.runner.egress.kubernetesApiTargets[1].cidr=0.0.0.0/0" --set "sandbox.runner.egress.kubernetesApiTargets[1].port=443" --set "sandbox.runner.egress.kubernetesApiTargets[2].cidr=10.0.0.0/16" --set "sandbox.runner.egress.kubernetesApiTargets[2].port=443" --set "sandbox.runner.egress.kubernetesApiTargets[3].cidr=10.0.0.0/15" --set "sandbox.runner.egress.kubernetesApiTargets[3].port=443")
-grep -qF "kubernetesApiTargets contains 0.0.0.0/0, 10.0.0.0/15, which" <<<"$out" || fail "NOTES missing the wide API target warning: $out"
+out=$(probe --set "sandbox.runner.egress.kubernetesApiTargets[1].cidr=0.0.0.0/0" --set "sandbox.runner.egress.kubernetesApiTargets[1].port=443" --set "sandbox.runner.egress.kubernetesApiTargets[2].cidr=10.0.0.0/16" --set "sandbox.runner.egress.kubernetesApiTargets[2].port=443" --set "sandbox.runner.egress.kubernetesApiTargets[3].cidr=10.0.0.0/15" --set "sandbox.runner.egress.kubernetesApiTargets[3].port=443" --set "sandbox.runner.egress.kubernetesApiTargets[4].cidr=fd00::/48" --set "sandbox.runner.egress.kubernetesApiTargets[4].port=443" --set "sandbox.runner.egress.kubernetesApiTargets[5].cidr=fd00::1/128" --set "sandbox.runner.egress.kubernetesApiTargets[5].port=443" --set "sandbox.runner.egress.kubernetesApiTargets[6].cidr=fd00::/64" --set "sandbox.runner.egress.kubernetesApiTargets[6].port=443")
+grep -qF "kubernetesApiTargets contains 0.0.0.0/0, 10.0.0.0/15, fd00::/48, which" <<<"$out" || fail "NOTES missing the wide API target warning: $out"
 
 # Runner policy: no default image until a digest is set (fail closed), then the
 # digest-pinned reference; command lists render in the runner's comma format.

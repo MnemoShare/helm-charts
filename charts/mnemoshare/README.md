@@ -436,7 +436,7 @@ helm install mnemoshare mnemoshare/mnemoshare ... \
   `networkPolicy.enabled`: the render fails when it is empty, there is no any-destination fallback. Set it to the exact
   destinations observed by your CNI: Calico and Cilium match `ipBlock` after DNAT, so use the endpoints
   (`kubectl get endpointslice -n default -l kubernetes.io/service-name=kubernetes`), not the Service ClusterIP.
-  The install NOTES warn on a target with a prefix shorter than `/16`.
+  The install NOTES warn on a target with a prefix shorter than `/16` (IPv6: `/64`).
 - `sandbox.policy.egressAllowedCIDRs` is empty by default: sandboxed code has no network egress.
 - `run_command` and `run_script` run in the script runtime image `sandbox.policy.defaultImage`
   (`repository` plus `digest`). The digest is empty until a release publishes the image; while it is empty
@@ -452,12 +452,13 @@ helm install mnemoshare mnemoshare/mnemoshare ... \
   first release that ships it, on the 0.x train and so on every 1.x release. With `sandbox.enabled` the render fails when the
   selected image is a semver below it, rather than crash-looping an `--atomic` install: the effective tag (runner tag,
   `image.tag`, else `appVersion`) when `formatMigrations.mode` is `operator` or `disabled`; under `automatic` (the default) the
-  chart's own `appVersion` while `image.digest` is still the chart's default digest. A digest you set yourself is trusted: the
+  the release the chart's default `image.digest` was pinned from (0.18.11, recorded in the chart, not the chart `appVersion`) while `image.digest` is still that default. A digest you set yourself is trusted: the
   chart cannot tell what it contains, so pin one from a release that ships the runner. The check is skipped when the tag is not
   semver (for example `demo-<sha>`); set `sandbox.minAppVersion=""` to disable it.
-- `sandbox.policy.egressAllowedCIDRs` entries with a prefix of `/8` or shorter, or starting with a private, CGNAT, link-local or
-  unique-local prefix (`10.`, `100.64-127.`, `172.16-31.`, `192.168.`, `169.254.`, `fc`/`fd`), raise a warning in the install NOTES.
-  Other wide ranges (for example a public `/9`) are not detected.
+- `sandbox.policy.egressAllowedCIDRs` entries raise a warning in the install NOTES when the prefix is `/8` or shorter (IPv6, any
+  entry containing `:`: `/32` or shorter), or the entry starts with a private, CGNAT, link-local or unique-local prefix (`10.`,
+  `100.64-127.`, `172.16-31.`, `192.168.`, `169.254.`, `fc`/`fd`, `fe80:`). Other wide ranges (for example a public `/9`) are not
+  detected. `kubernetesApiTargets` entries warn below `/16` (IPv6: below `/64`).
 
 ### Cloud-worker pool
 
@@ -882,7 +883,7 @@ helm upgrade mnemoshare mnemoshare/mnemoshare \
 
 ### Upgrade note (chart 2.13.0)
 
-With `sandbox.enabled` and `networkPolicy.enabled`, the render now fails unless `sandbox.runner.egress.kubernetesApiTargets` lists the Kubernetes API server (`cidr` and `port` on every entry). The runner no longer gets ports 443/6443 to any destination when the list is empty. `sandbox.minAppVersion` also fails a render whose selected application image is a semver below the first release that ships the runner (the tag with `formatMigrations.mode` `operator` or `disabled`; the chart `appVersion` while `image.digest` is the chart default).
+With `sandbox.enabled` and `networkPolicy.enabled`, the render now fails unless `sandbox.runner.egress.kubernetesApiTargets` lists the Kubernetes API server (`cidr` and `port` on every entry). The runner no longer gets ports 443/6443 to any destination when the list is empty. `sandbox.minAppVersion` also fails a render whose selected application image is a semver below the first release that ships the runner (the tag with `formatMigrations.mode` `operator` or `disabled`; the release of the chart's default `image.digest`, 0.18.11, while `image.digest` is that default).
 
 ### Upgrade note (chart 2.12.0)
 

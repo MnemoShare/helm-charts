@@ -103,8 +103,12 @@ has no default image and run_command cannot start (fail closed).
 {{- end -}}
 {{- end }}
 
-{{/* Must equal image.digest in values.yaml (tests/sandbox-runner.sh checks): .Files cannot read values.yaml. */}}
-{{- define "mnemoshare.sandbox.defaultImageDigest" -}}sha256:f017d0f3329ca3aa9e10bea212c2e6cac80553c225f8f261dfa3f9a3b9425695{{- end }}
+{{/*
+image.digest from values.yaml and the application release it is (pinned with appVersion 0.18.11), as digest=version.
+Change both with the digest; tests/sandbox-runner.sh fails when the digest drifts. appVersion is not that release's
+version: publishing bumps appVersion alone. .Files cannot read values.yaml.
+*/}}
+{{- define "mnemoshare.sandbox.defaultImagePin" -}}sha256:f017d0f3329ca3aa9e10bea212c2e6cac80553c225f8f261dfa3f9a3b9425695=0.18.11{{- end }}
 
 {{- define "mnemoshare.sandbox.validate" -}}
 {{- if .Values.sandbox.enabled -}}
@@ -115,8 +119,8 @@ has no default image and run_command cannot start (fail closed).
 {{- $tag := "" -}}
 {{- if ne .Values.formatMigrations.mode "automatic" -}}
 {{- $tag = .Values.sandbox.runner.image.tag | default .Values.image.tag | default .Chart.AppVersion -}}
-{{- else if eq .Values.image.digest (include "mnemoshare.sandbox.defaultImageDigest" .) -}}
-{{- $tag = .Chart.AppVersion -}}
+{{- else if eq .Values.image.digest (index (splitList "=" (include "mnemoshare.sandbox.defaultImagePin" .)) 0) -}}
+{{- $tag = index (splitList "=" (include "mnemoshare.sandbox.defaultImagePin" .)) 1 -}}
 {{- end -}}
 {{- $tag = trimPrefix "v" $tag -}}
 {{- if and .Values.sandbox.minAppVersion (regexMatch "^[0-9]+\\.[0-9]+\\.[0-9]+" $tag) (not (semverCompare (printf ">=%s-0" .Values.sandbox.minAppVersion) $tag)) -}}
