@@ -210,7 +210,7 @@ tolerations: []
 
 # PriorityClassName applied to every pod the chart renders (all workloads and the migration Jobs).
 # Empty leaves it unset. The PriorityClass must already exist; the chart does not create one.
-# Each component's own priorityClassName overrides this; "-" on a component renders none there.
+# Each component's own priorityClassName overrides this; "-" on a component renders none there. "-" is refused here.
 # The MinIO subchart takes minio.priorityClassName (its bucket-setup Job takes none).
 priorityClassName: ""
 

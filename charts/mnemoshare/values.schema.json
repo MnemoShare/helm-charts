@@ -83,36 +83,60 @@
       }
     },
     "workflowWorker": {
-      "$ref": "#/$defs/writer",
-      "properties": {
-        "priorityClassName": {
-          "type": "string"
+      "allOf": [
+        {
+          "$ref": "#/$defs/writer"
+        },
+        {
+          "properties": {
+            "priorityClassName": {
+              "type": "string"
+            }
+          }
         }
-      }
+      ]
     },
     "ices": {
-      "$ref": "#/$defs/writer",
-      "properties": {
-        "priorityClassName": {
-          "type": "string"
+      "allOf": [
+        {
+          "$ref": "#/$defs/writer"
+        },
+        {
+          "properties": {
+            "priorityClassName": {
+              "type": "string"
+            }
+          }
         }
-      }
+      ]
     },
     "sftpGateway": {
-      "$ref": "#/$defs/applicationProcess",
-      "properties": {
-        "priorityClassName": {
-          "type": "string"
+      "allOf": [
+        {
+          "$ref": "#/$defs/applicationProcess"
+        },
+        {
+          "properties": {
+            "priorityClassName": {
+              "type": "string"
+            }
+          }
         }
-      }
+      ]
     },
     "mcp": {
-      "$ref": "#/$defs/applicationProcess",
-      "properties": {
-        "priorityClassName": {
-          "type": "string"
+      "allOf": [
+        {
+          "$ref": "#/$defs/applicationProcess"
+        },
+        {
+          "properties": {
+            "priorityClassName": {
+              "type": "string"
+            }
+          }
         }
-      }
+      ]
     },
     "emailGateway": {
       "type": "object",
