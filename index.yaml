@@ -1025,6 +1025,39 @@ entries:
     - https://github.com/MnemoShare/helm-charts/releases/download/mnemoshare-2.0.0/mnemoshare-2.0.0.tgz
     version: 2.0.0
   - apiVersion: v2
+    appVersion: 0.23.10
+    created: "2026-12-08T13:38:12.245464816Z"
+    dependencies:
+    - condition: minio.enabled
+      name: minio
+      repository: https://charts.min.io/
+      version: 5.2.0
+    description: Zero-trust MFT system enforcing encryption-at-rest, knowledge-based
+      authentication
+    digest: eb6b8442c3a1ceec0a09c43d18fa6000d12fef6e0128b1248d1c05cb09a348a1
+    home: https://mnemoshare.com
+    icon: https://mnemoshare.com/logo.png
+    keywords:
+    - secure-file-transfer
+    - hipaa
+    - healthcare
+    - encryption
+    - file-sharing
+    - hsm
+    - pkcs11
+    - mtls
+    maintainers:
+    - email: support@mnemoshare.com
+      name: MnemoShare
+      url: https://mnemoshare.com
+    name: mnemoshare
+    sources:
+    - https://github.com/mnemoshare/mnemoshare
+    type: application
+    urls:
+    - https://github.com/MnemoShare/helm-charts/releases/download/mnemoshare-1.37.1/mnemoshare-1.37.1.tgz
+    version: 1.37.1
+  - apiVersion: v2
     appVersion: 0.23.9
     created: "2026-12-08T05:07:43.557668621Z"
     dependencies:
@@ -7381,4 +7414,4 @@ entries:
     urls:
     - https://github.com/MnemoShare/helm-charts/releases/download/mnemoshare-stack-1.0.0/mnemoshare-stack-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-08T05:11:56.0594049Z"
+generated: "2026-12-08T13:38:12.246325213Z"
