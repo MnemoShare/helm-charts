@@ -869,7 +869,12 @@ helm upgrade mnemoshare mnemoshare/mnemoshare \
 
 ### Upgrade note (chart 2.12.0)
 
-New `priorityClassName` value (default empty). When set, every pod the chart renders (all Deployments, the workflow worker StatefulSet, and the migration Jobs) carries `priorityClassName: <value>`. A component's own `priorityClassName` (`clamav`, `stepCA`, `redis`, `workflowWorker`, `ices`, `emailGateway`, `inboundGateway`, `mcp`, `sftpGateway`, `sandbox.runner`) overrides it. The PriorityClass must already exist in the cluster; the chart does not create one, and empty values render the same pods as before.
+New `priorityClassName` value (default empty). When set, every pod the chart renders (all Deployments, the workflow worker StatefulSet, and the migration Jobs) carries `priorityClassName: <value>`. A component's own `priorityClassName` (`clamav`, `stepCA`, `redis`, `workflowWorker`, `ices`, `emailGateway`, `inboundGateway`, `mcp`, `sftpGateway`, `sandbox.runner`, `formatMigrations`, `migrationOperation`) overrides it, and the value `-` on a component renders no `priorityClassName` there even when the global one is set. The PriorityClass must already exist in the cluster; the chart does not create one, and empty values render the same pods as before.
+
+- The MinIO subchart takes `minio.priorityClassName`; its bucket-setup Job takes none, so the global value does not reach it.
+- The pre-upgrade format-migration hook Jobs follow the global value. If the PriorityClass can leave them unschedulable on a full cluster, set `formatMigrations.priorityClassName: "-"` (and `migrationOperation.priorityClassName: "-"` for the operation Job).
+- The format-migration target digest (and so the `format-db` Secret name) hashes the whole rendered values, so it changes on this upgrade because of the new keys, as it does for any values change.
+- SaaS tenants render from the operator's vendored copy of the chart, so they are unaffected until it is re-vendored.
 
 ### Upgrade note: shell-free probes and init containers (chart 2.4.2)
 

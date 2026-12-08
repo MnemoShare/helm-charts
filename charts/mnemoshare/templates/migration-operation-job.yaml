@@ -54,7 +54,7 @@ spec:
         {{- include "mnemoshare.migrationOperationContractAnnotations" . | nindent 8 }}
         mnemoshare.io/migration-operation-plan-digest: {{ $planDigest | quote }}
     spec:
-      {{- with include "mnemoshare.priorityClassName" (list $ dict) }}
+      {{- with include "mnemoshare.priorityClassName" (list $ .Values.migrationOperation) }}
       priorityClassName: {{ . | quote }}
       {{- end }}
       restartPolicy: Never

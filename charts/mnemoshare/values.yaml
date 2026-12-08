@@ -51,6 +51,8 @@ fullnameOverride: ""
 # while leaving migration execution to externally coordinated maintenance.
 formatMigrations:
   mode: automatic
+  # Set "-" to keep these Jobs at the default priority when the global priorityClassName is set.
+  priorityClassName: ""
   orchestratorImage:
     # alpine/k8s is shell-capable; unlike registry.k8s.io/kubectl it includes
     # /bin/sh and the cmp utility used by the fail-closed orchestration script.
@@ -206,9 +208,10 @@ nodeSelector: {}
 
 tolerations: []
 
-# PriorityClassName applied to every pod the chart renders (all workloads and jobs).
+# PriorityClassName applied to every pod the chart renders (all workloads and the migration Jobs).
 # Empty leaves it unset. The PriorityClass must already exist; the chart does not create one.
-# Each component's own priorityClassName overrides this.
+# Each component's own priorityClassName overrides this; "-" on a component renders none there.
+# The MinIO subchart takes minio.priorityClassName (its bucket-setup Job takes none).
 priorityClassName: ""
 
 affinity: {}
@@ -235,6 +238,8 @@ database:
 # has admitted the database format. Keep disabled until the controller owns
 # the plan -> down -> apply -> verify -> up sequence for this release.
 migrationOperation:
+  # Set "-" to keep these Jobs at the default priority when the global priorityClassName is set.
+  priorityClassName: ""
   enabled: false
   # External controllers may stage a destructive reset suspended, wait until
   # the rendered zero-replica workloads are fully gone, then unsuspend it.
