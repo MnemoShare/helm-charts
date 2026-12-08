@@ -2632,10 +2632,12 @@ sandbox:
     egress:
       # Kubernetes API server endpoints the runner may reach. Required while
       # networkPolicy.enabled: the render fails when empty, there is no
-      # any-destination fallback.
+      # any-destination fallback. Most CNIs match ipBlock after DNAT, so list
+      # the endpoints (kubectl get endpointslice -n default -l
+      # kubernetes.io/service-name=kubernetes), not the Service ClusterIP.
       kubernetesApiTargets: []
-      # - cidr: 10.96.0.1/32
-      #   port: 443
+      # - cidr: <API server endpoint IP>/32
+      #   port: <endpoint port>
     resources:
       requests: {cpu: 50m, memory: 64Mi}
       limits: {cpu: 250m, memory: 128Mi}

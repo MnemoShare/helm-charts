@@ -119,8 +119,14 @@ for d in yaml.safe_load_all(sys.stdin):
     if d and d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "mnemoshare-sandbox-runner-egress":
         sys.exit(any("to" not in r for r in d["spec"]["egress"]))
     ' <<<"$out" || fail "runner egress has a rule without a destination"
-if render "${on[@]}" --set "sandbox.runner.egress.kubernetesApiTargets[0].port=" >/dev/null 2>&1; then fail "target without a port rendered"; fi
-if render "${on[@]}" --set "sandbox.runner.egress.kubernetesApiTargets[0].cidr=" >/dev/null 2>&1; then fail "target without a cidr rendered"; fi
+# values.schema.json refuses an empty or absent cidr or port before the template's required() runs.
+err=$(render "${on[@]}" --set "sandbox.runner.egress.kubernetesApiTargets[0].port=" 2>&1) && fail "target with an empty port rendered"
+grep -qF "kubernetesApiTargets.0.port: Invalid type" <<<"$err" || fail "empty port not refused by the schema: $err"
+only=(--set sandbox.enabled=true --set sandbox.runner.tls.issuerRef.name=issuer)
+err=$(render "${only[@]}" --set "sandbox.runner.egress.kubernetesApiTargets[0].cidr=10.96.0.1/32" 2>&1) && fail "target without a port rendered"
+grep -qF "kubernetesApiTargets.0: port is required" <<<"$err" || fail "missing port not refused by the schema: $err"
+err=$(render "${only[@]}" --set "sandbox.runner.egress.kubernetesApiTargets[0].port=443" 2>&1) && fail "target without a cidr rendered"
+grep -qF "kubernetesApiTargets.0: cidr is required" <<<"$err" || fail "missing cidr not refused by the schema: $err"
 
 # Minimum application version: below it the runner binary does not exist and would crash-loop.
 # formatMigrations.mode=automatic (digest-pinned image) skips it; 1.x prereleases and non-semver tags are admitted.
@@ -133,7 +139,22 @@ for ok in "--set image.tag=0.23.0" "--set image.tag=v0.24.1" "--set image.tag=1.
   render "${on[@]}" "${nodigest[@]}" --set image.tag=0.22.9 $ok >/dev/null || fail "render refused: $ok"
 done
 render "${on[@]}" "${nodigest[@]}" --set image.tag=0.22.9 --set sandbox.minAppVersion= >/dev/null || fail "empty minAppVersion must disable the check"
-render "${on[@]}" --set image.tag=0.22.9 >/dev/null || fail "a digest-pinned image (automatic mode) was refused"
+# Runner tag wins over image.tag; disabled mode is tag-based too.
+render "${on[@]}" "${nodigest[@]}" --set image.tag=0.22.9 --set sandbox.runner.image.tag=0.23.0 >/dev/null || fail "runner tag 0.23.0 refused over image.tag 0.22.9"
+if render "${on[@]}" "${nodigest[@]}" --set image.tag=0.23.0 --set sandbox.runner.image.tag=0.22.9 >/dev/null 2>&1; then fail "runner tag 0.22.9 admitted over image.tag 0.23.0"; fi
+if render "${on[@]}" --set formatMigrations.mode=disabled --set image.tag=0.22.9 >/dev/null 2>&1; then fail "disabled mode with tag 0.22.9 rendered"; fi
+
+# Automatic mode: the chart's default digest is the appVersion image; a digest the operator chose is trusted.
+render "${on[@]}" --set image.tag=0.22.9 >/dev/null || fail "an operator-chosen digest was refused"
+defdigest=$(sed -n 's/^  digest: \(sha256:[a-f0-9]*\)$/\1/p' "$chart/values.yaml" | head -1)
+[[ -n $defdigest ]] || fail "default image.digest not found in values.yaml"
+grep -qF "$defdigest" "$chart/templates/_sandbox.tpl" || fail "_sandbox.tpl default digest is out of step with values.yaml"
+appver=$(sed -n 's/^appVersion: "\(.*\)"$/\1/p' "$chart/Chart.yaml")
+err=$(render "${on[@]}" --set image.digest="$defdigest" 2>&1) && fail "default digest rendered with appVersion $appver below sandbox.minAppVersion"
+grep -qF "below sandbox.minAppVersion 0.23.0" <<<"$err" || fail "default-digest failure is not explained: $err"
+grep -qF "formatMigrations.mode=automatic" <<<"$err" && fail "message still advises automatic mode"
+render "${on[@]}" --set image.digest="$defdigest" --set sandbox.minAppVersion= >/dev/null || fail "empty minAppVersion must disable the default-digest check"
+render "${on[@]}" --set image.digest="$defdigest" --set sandbox.minAppVersion="$appver" >/dev/null || fail "default digest refused at its own appVersion"
 
 # NOTES warn on broad sandbox egress.
 notes=$(mktemp -d); trap 'rm -rf "$notes"' EXIT
@@ -143,8 +164,11 @@ echo 'notes: {{ include "notes-probe" . | toJson }}' >"$notes/chart/templates/no
 probe() { helm template t "$notes/chart" "${base[@]}" "${on[@]}" --show-only templates/notes-probe.yaml "$@"; }
 out=$(probe)
 ! grep -qF "egressAllowedCIDRs contains" <<<"$out" || fail "NOTES warn without broad egress CIDRs"
-out=$(probe --set "sandbox.policy.egressAllowedCIDRs={203.0.113.0/24,0.0.0.0/0,10.1.0.0/16,fd00::/8,172.20.0.0/16,100.64.0.0/10}")
-grep -qF "egressAllowedCIDRs contains 0.0.0.0/0, 10.1.0.0/16, fd00::/8, 172.20.0.0/16, 100.64.0.0/10" <<<"$out" || fail "NOTES missing the broad egress warning: $out"
+out=$(probe --set "sandbox.policy.egressAllowedCIDRs={203.0.113.0/24,0.0.0.0/0,10.1.0.0/16,fd00::/8,172.20.0.0/16,100.64.0.0/10,0.0.0.0/1,172.0.0.0/8,198.51.100.0/9,198.51.100.0/24}")
+grep -qF "egressAllowedCIDRs contains 0.0.0.0/0, 10.1.0.0/16, fd00::/8, 172.20.0.0/16, 100.64.0.0/10, 0.0.0.0/1, 172.0.0.0/8, which" <<<"$out" || fail "NOTES missing the broad egress warning: $out"
+! grep -qF "kubernetesApiTargets contains" <<<"$out" || fail "NOTES warn about a /32 API target"
+out=$(probe --set "sandbox.runner.egress.kubernetesApiTargets[1].cidr=0.0.0.0/0" --set "sandbox.runner.egress.kubernetesApiTargets[1].port=443" --set "sandbox.runner.egress.kubernetesApiTargets[2].cidr=10.0.0.0/16" --set "sandbox.runner.egress.kubernetesApiTargets[2].port=443" --set "sandbox.runner.egress.kubernetesApiTargets[3].cidr=10.0.0.0/15" --set "sandbox.runner.egress.kubernetesApiTargets[3].port=443")
+grep -qF "kubernetesApiTargets contains 0.0.0.0/0, 10.0.0.0/15, which" <<<"$out" || fail "NOTES missing the wide API target warning: $out"
 
 # Runner policy: no default image until a digest is set (fail closed), then the
 # digest-pinned reference; command lists render in the runner's comma format.
