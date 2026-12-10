@@ -43,5 +43,5 @@ assert not missing, "no public TCP 443 egress rule for: " + ", ".join(missing)
 }
 all=api,workflow-worker,ices,inbound-gateway
 check "defaults" "$all"
-check "s3 and license server pinned" "$all" "${isolated[@]}"
+check "s3 and license server pinned, oauth off" "$all" "${isolated[@]}"
 echo "public-443-egress: ok"
