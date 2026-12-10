@@ -22,7 +22,9 @@ fail() { echo "public-443-egress: $*" >&2; exit 1; }
 # check <label> <components that must have public 443> <extra helm args...>
 check() {
   local label=$1 want=$2; shift 2
-  helm template t "$chart" "${base[@]}" "$@" | python3 -c '
+  local out
+  out=$(helm template t "$chart" "${base[@]}" "$@") || fail "$label: helm template failed"
+  printf '%s\n' "$out" | python3 -c '
 import sys, yaml
 want = sys.argv[1].split(",")
 public = set()
