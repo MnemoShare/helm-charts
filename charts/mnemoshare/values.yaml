@@ -93,6 +93,11 @@ ingress:
       proxyProtocol:
         enabled: false
         version: 2
+  # Paths the ingress controller must not write to its access log, for addresses that carry a
+  # credential, e.g. ["/example"]. Each is served by a second Ingress (<fullname>-unlogged) with the
+  # same hosts, TLS, backend and annotations (certificate-issuance ones excepted) and access logging
+  # off. Prefix match. "/" is refused. nginx still writes failed requests to its error log.
+  unloggedPaths: []
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/ssl-redirect: "true"

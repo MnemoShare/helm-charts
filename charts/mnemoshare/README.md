@@ -177,6 +177,7 @@ kubectl scale deploy/<fullname> -n <ns> --replicas=1
 | `image.tag` | Image tag | `latest` |
 | `ingress.enabled` | Enable ingress | `true` |
 | `ingress.controller` | `nginx` or `edge` (MnemoShare Edge/Traefik: class `ingress.edge.className`, nginx annotations dropped, mTLS as `IngressRouteTCP`) | `nginx` |
+| `ingress.unloggedPaths` | Path prefixes kept out of the ingress access log, for addresses that carry a credential; served by a second Ingress | `[]` |
 | `ingress.edge.passthrough.proxyProtocol.enabled` | Send PROXY v2 to the pod on the Edge mTLS route (pair with `mtls.passthroughProxyProtocol.mode`) | `false` |
 | `mtls.passthroughProxyProtocol.mode` | App `PASSTHROUGH_PROXY_PROTOCOL`: `off`, `optional`, `required` | `off` |
 | `networkPolicy.edgeNamespace` | Controller namespace allowed by NetworkPolicies when `ingress.controller=edge` | `mnemoshare-edge` |
