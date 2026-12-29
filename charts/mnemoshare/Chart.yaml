@@ -4,7 +4,7 @@ description: Zero-trust MFT system enforcing encryption-at-rest, knowledge-based
 type: application
 version: 1.38.0
 # platformEmail/sesAdmin/sesEvents values (MNS-954) require app v0.17+
-appVersion: "0.23.14"
+appVersion: "0.23.15"
 keywords:
   - secure-file-transfer
   - hipaa
